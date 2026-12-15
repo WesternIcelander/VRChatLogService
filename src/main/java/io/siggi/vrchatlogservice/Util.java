@@ -4,8 +4,14 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import io.siggi.reflectionfreedom.ReflectionFreedom;
 import io.siggi.reflectionfreedom.Signatures;
+import io.siggi.tools.SimpleDateTime;
 
+import java.io.*;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
@@ -61,5 +67,46 @@ public class Util {
             string = string.substring(0, pos) + string.substring(end + 1);
         }
         return string;
+    }
+
+    private static final SimpleDateTime simpleDateTime = SimpleDateTime.of(
+            DateTimeFormatter.ISO_INSTANT,
+            ZoneId.of("UTC")
+    );
+
+    public static String time() {
+        long now = System.currentTimeMillis();
+        now -= (now % 1000L);
+        return simpleDateTime.format(now);
+    }
+
+    public static String timeForFile() {
+        return time()
+                .replace("T", "_")
+                .replace("Z", "")
+                .replace(":", "-");
+    }
+
+    public static void write(File file, String content) throws IOException {
+        write(file, content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static void write(File file, byte[] content) throws IOException {
+        try (OutputStream out = Files.newOutputStream(file.toPath())) {
+            out.write(content);
+        }
+    }
+
+    public static String readString(File file) throws IOException {
+        byte[] data = readData(file);
+        return new String(data, StandardCharsets.UTF_8);
+    }
+
+    public static byte[] readData(File file) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (InputStream in = Files.newInputStream(file.toPath())) {
+            in.transferTo(out);
+        }
+        return out.toByteArray();
     }
 }
